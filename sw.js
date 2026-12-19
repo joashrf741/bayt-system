@@ -1,4 +1,4 @@
-const BUILD = '20261219-1625';
+const BUILD = '20261219-1630';
 const CACHE = 'bayt-clinic-' + BUILD;
 const FILES = ['system.html', 'system.js?v=' + BUILD, 'manifest.webmanifest'];
 self.addEventListener('install', e => {
