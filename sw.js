@@ -1,4 +1,4 @@
-const CACHE = 'bayt-clinic-v5';
+const CACHE = 'bayt-clinic-v6';
 const FILES = ['system.html', 'system.js', 'manifest.webmanifest'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -9,10 +9,10 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+    fetch(e.request).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
       return res;
-    }).catch(() => caches.match('system.html')))
+    }).catch(() => caches.match(e.request).then(hit => hit || caches.match('system.html')))
   );
 });
