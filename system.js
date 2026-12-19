@@ -350,9 +350,10 @@
     var from = $('mFrom').value || todayKey();
     var to = $('mTo').value || from;
     visitsBetween(from, to).then(function (list) {
-      var total = 0, paid = 0, bySvc = {}, clinic = 0, site = 0;
+      var total = 0, paid = 0, due = 0, bySvc = {}, clinic = 0, site = 0;
       list.forEach(function (v) {
-        total += +v.total || 0; paid += +v.paid || 0;
+        var t = +v.total || 0, p = +v.paid || 0;
+        total += t; paid += p; due += Math.max(0, t - p);
         if (v.source === 'موقع') site++; else clinic++;
         (v.items || []).forEach(function (it) {
           var k = it.name;
@@ -367,7 +368,7 @@
         '<div class="box"><div class="k">موقع</div><div class="v">' + site + '</div></div>' +
         '<div class="box"><div class="k">توتال السعر</div><div class="v">' + money(total) + ' ج.م</div></div>' +
         '<div class="box"><div class="k">المحصّل</div><div class="v">' + money(paid) + ' ج.م</div></div>' +
-        '<div class="box"><div class="k">المتبقي</div><div class="v">' + money(total - paid) + ' ج.م</div></div>';
+        '<div class="box"><div class="k">المتبقي</div><div class="v">' + money(due) + ' ج.م</div></div>';
       var keys = Object.keys(bySvc);
       $('svcStats').innerHTML = keys.length
         ? '<table><thead><tr><th>الخدمة</th><th>العدد</th><th>الإجمالي</th></tr></thead><tbody>' +
