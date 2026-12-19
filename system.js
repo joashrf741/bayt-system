@@ -573,7 +573,12 @@
       renderServices();
     };
     $('printBtn').onclick = function () { window.print(); };
-    $('nextBtn').onclick = function () { $('receiptCard').hidden = true; $('pName').focus(); };
+    $('nextBtn').onclick = function () {
+      $('receiptCard').hidden = true;
+      state.qty = {}; state.paid = null;
+      resetPatient(); setSource(''); $('mainErr').hidden = true;
+      renderServices(); $('pName').focus();
+    };
 
     $('mFrom').value = todayKey(); $('mTo').value = todayKey();
     $('mRefresh').onclick = renderMoney;
