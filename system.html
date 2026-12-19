@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سيستم العيادة | بيت الشفاء</title>
+<meta name="theme-color" content="#0a6a66">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --teal:#0a6a66;--teal-800:#054a48;--yellow:#ffd200;--ink:#12312f;--muted:#5d7f7c;
+  --bg:#f2f7f6;--card:#ffffff;--line:#dbe9e7;--bad:#c0392b;--ok:#1e8e5a;
+  font-size:16px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Cairo","Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+header.top{position:sticky;top:0;z-index:20;background:var(--teal-800);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header.top h1{font-size:1.05rem;margin:0;font-weight:900;letter-spacing:0}
+header.top .sp{flex:1}
+.badge{background:rgba(255,255,255,.14);border-radius:999px;padding:4px 10px;font-size:.75rem;font-weight:700}
+.badge.off{background:#c0392b}
+nav.tabs{display:flex;gap:6px;padding:10px 12px 0;flex-wrap:wrap}
+nav.tabs button{flex:1 1 120px;border:1px solid var(--line);background:#fff;color:var(--teal-800);font:inherit;font-weight:800;padding:10px 8px;border-radius:12px;cursor:pointer}
+nav.tabs button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+main{padding:12px;max-width:980px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{font-size:1rem;margin:0 0 10px;font-weight:900;color:var(--teal-800)}
+label{display:block;font-size:.82rem;font-weight:800;color:var(--muted);margin:8px 0 4px}
+input,select,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fbfdfd;color:var(--ink)}
+input:focus,select:focus{outline:2px solid rgba(10,106,102,.35);border-color:var(--teal)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 160px}
+button.primary{background:var(--teal);color:#fff;border:0;font:inherit;font-weight:900;padding:12px 18px;border-radius:12px;cursor:pointer}
+button.ghost{background:#fff;color:var(--teal-800);border:1px solid var(--line);font:inherit;font-weight:800;padding:10px 14px;border-radius:12px;cursor:pointer}
+button.danger{background:#fff;color:var(--bad);border:1px solid #f0c9c4;font:inherit;font-weight:800;padding:10px 14px;border-radius:12px;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:.76rem;font-weight:800}
+tr.hit{cursor:pointer}
+tr.hit:hover{background:#f3fbfa}
+.muted{color:var(--muted);font-size:.82rem}
+.err{color:var(--bad);font-weight:800;font-size:.85rem;margin-top:6px}
+.hint{color:var(--muted);font-size:.78rem;margin-top:4px}
+.pill{display:inline-block;background:#e8f4f2;color:var(--teal-800);border-radius:999px;padding:2px 9px;font-size:.76rem;font-weight:800}
+.receipt{background:#fff;border:1px dashed #bbb;border-radius:10px;padding:12px;font-size:.85rem;line-height:1.7}
+.receipt .r-head{text-align:center;font-weight:900;font-size:1rem;margin-bottom:6px}
+.receipt .r-row{display:flex;justify-content:space-between;gap:8px}
+.receipt .r-sep{border-top:1px dashed #bbb;margin:8px 0}
+@media print{
+  body{background:#fff}
+  header.top,nav.tabs,.no-print{display:none!important}
+  main{max-width:none;padding:0}
+  .card{border:0;padding:0;margin:0}
+  .receipt{border:0;padding:0;font-size:12pt}
+  @page{size:80mm auto;margin:4mm}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>سيستم العيادة — بيت الشفاء</h1>
+  <span class="badge" id="netBadge">أونلاين</span>
+  <span class="sp"></span>
+  <span class="badge" id="countBadge">—</span>
+</header>
+
+<nav class="tabs">
+  <button id="tabNew" class="on">كشف جديد</button>
+  <button id="tabSearch">بحث عن مريض</button>
+  <button id="tabToday">زيارات اليوم</button>
+  <button id="tabData">النسخ الاحتياطي</button>
+</nav>
+
+<main>
+  <!-- ===== كشف جديد ===== -->
+  <section id="paneNew">
+    <div class="card">
+      <h2>١) المريض</h2>
+      <div class="row">
+        <div>
+          <label for="pCode">كود المريض (لو معروف)</label>
+          <input id="pCode" placeholder="P-00001" autocomplete="off">
+        </div>
+        <div>
+          <label for="pName">أو ابحث بالاسم</label>
+          <input id="pName" placeholder="اكتب جزء من الاسم" autocomplete="off">
+        </div>
+      </div>
+      <div id="searchResults" style="margin-top:8px"></div>
+      <div id="patientCard" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card" id="visitCard">
+      <h2>٢) الكشف</h2>
+      <div class="row">
+        <div>
+          <label for="vService">الخدمة</label>
+          <select id="vService">
+            <option>كشف عام</option>
+            <option>متابعة سكر وضغط</option>
+            <option>الجهاز الهضمي والقولون والكبد</option>
+            <option>الزيارات المنزلية</option>
+          </select>
+        </div>
+        <div>
+          <label for="vPrice">السعر (ج.م)</label>
+          <input id="vPrice" type="number" min="0" step="5" value="100" inputmode="numeric">
+        </div>
+        <div>
+          <label for="vPaid">المدفوع (ج.م)</label>
+          <input id="vPaid" type="number" min="0" step="5" value="100" inputmode="numeric">
+        </div>
+        <div>
+          <label for="vMethod">طريقة الدفع</label>
+          <select id="vMethod">
+            <option>كاش</option>
+            <option>فودافون كاش</option>
+            <option>إنستاباي</option>
+            <option>تحويل بنكي</option>
+          </select>
+        </div>
+      </div>
+      <p class="muted" id="pickHint">اختار المريض من فوق الأول (بالكود أو بالاسم) وبعدها الخانات دي هتشتغل.</p>
+      <p class="muted" id="dueLine">المتبقي: ٠ ج.م</p>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="saveVisit">تم — سجّل الكشف</button>
+        <button class="ghost" id="resetVisit">مسح</button>
+      </div>
+      <p class="err" id="visitErr" hidden></p>
+    </div>
+
+    <div class="card" id="receiptCard" hidden>
+      <h2>الإيصال</h2>
+      <div class="receipt" id="receiptBox"></div>
+      <div class="row no-print" style="margin-top:10px">
+        <button class="primary" id="printBtn">طباعة الإيصال</button>
+        <button class="ghost" id="newVisitBtn">كشف جديد تاني</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== بحث ===== -->
+  <section id="paneSearch" hidden>
+    <div class="card">
+      <h2>بحث بالاسم أو الكود أو التليفون</h2>
+      <input id="sQuery" placeholder="مثال: محمد احمد / P-00012 / 010..." autocomplete="off">
+      <div id="sResults" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="sPatientCard" hidden></div>
+  </section>
+
+  <!-- ===== زيارات اليوم ===== -->
+  <section id="paneToday" hidden>
+    <div class="card">
+      <div class="row">
+        <div>
+          <label for="tDate">التاريخ</label>
+          <input id="tDate" type="date">
+        </div>
+        <div style="flex:0 0 auto;display:flex;align-items:flex-end">
+          <button class="ghost" id="tRefresh">تحديث</button>
+        </div>
+      </div>
+      <div id="todayStats" class="muted" style="margin-top:8px"></div>
+      <div id="todayList" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- ===== نسخ احتياطي ===== -->
+  <section id="paneData" hidden>
+    <div class="card">
+      <h2>نسخة احتياطية</h2>
+      <p class="muted">البيانات محفوظة على الجهاز ده بس. نزّل نسخة كل فترة، ومنها ترجّع كل حاجة على أي جهاز.</p>
+      <div class="row">
+        <button class="primary" id="exportBtn">تصدير نسخة (ملف JSON)</button>
+        <button class="ghost" id="importBtn">استيراد نسخة</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+      <div id="importInfo" class="muted" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="danger" id="wipeBtn">مسح كل البيانات من الجهاز</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>أرقام</h2>
+      <div id="dataStats" class="muted"></div>
+    </div>
+  </section>
+</main>
+
+<script src="system.js"></script>
+</body>
+</html>
