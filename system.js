@@ -619,7 +619,42 @@
     applyHash();
     window.addEventListener('hashchange', applyHash);
     if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
-    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+    if ('serviceWorker' in navigator) {
+      var updReady = false, reloading = false;
+      function showUpd() { var b = $('updBar'); if (b) { b.hidden = false; } updReady = true; }
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        if (reg.waiting && navigator.serviceWorker.controller) { showUpd(); }
+        reg.addEventListener('updatefound', function () {
+          var nw = reg.installing;
+          if (!nw) { return; }
+          nw.addEventListener('statechange', function () {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) { showUpd(); }
+          });
+        });
+        var tick = function () { reg.update().catch(function () {}); };
+        setInterval(tick, 60000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) { tick(); } });
+      }).catch(function () {});
+      var bar = $('updBar');
+      if (bar) {
+        bar.onclick = function () {
+          navigator.serviceWorker.getRegistration().then(function (r) {
+            if (r && r.waiting) { r.waiting.postMessage({ type: 'SKIP_WAITING' }); }
+            else { location.reload(); }
+          });
+        };
+      }
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (reloading) { return; }
+        var typed = document.getElementById('pName') ? document.getElementById('pName').value.trim() : '';
+        var q = state.qty || {};
+        var hasQty = Object.keys(q).some(function (k) { return q[k] > 0; });
+        if (typed || hasQty) { showUpd(); return; }
+        if (!updReady) { return; }
+        reloading = true;
+        location.reload();
+      });
+    }
   }
 
   openDB().then(function () {
