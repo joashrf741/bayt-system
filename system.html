@@ -37,6 +37,7 @@ th{color:var(--muted);font-size:.74rem;font-weight:800}
 tr.hit{cursor:pointer}
 tr.hit:hover{background:#f3fbfa}
 .muted{color:var(--muted);font-size:.8rem}
+button.primary:disabled{opacity:.5;cursor:not-allowed}
 .err{color:var(--bad);font-weight:800;font-size:.84rem;margin-top:6px}
 .pill{display:inline-block;background:#e8f4f2;color:var(--teal-800);border-radius:999px;padding:2px 8px;font-size:.74rem;font-weight:800}
 .pill.site{background:#fff6d6;color:#8a6a00}
@@ -76,11 +77,12 @@ tr.hit:hover{background:#f3fbfa}
 </style>
 </head>
 <body>
+<div id="jsErr" hidden style="position:fixed;top:0;left:0;right:0;z-index:999;background:#c0392b;color:#fff;font:700 13px/1.5 Tahoma,sans-serif;padding:8px 12px;direction:rtl"></div>
 <div class="lock" id="lockBox">
   <div class="box">
     <h2 id="lockTitle">سيستم العيادة</h2>
     <p class="muted" id="lockSub">اكتب كلمة السر للدخول.</p>
-    <label for="lockPass">كلمة السر</label>
+    <label for="lockPass" id="lockPassLabel">كلمة السر</label>
     <input id="lockPass" type="password" autocomplete="current-password">
     <div id="lockPass2Wrap" hidden>
       <label for="lockPass2">تأكيد كلمة السر</label>
@@ -95,7 +97,7 @@ tr.hit:hover{background:#f3fbfa}
 <header class="top">
   <h1>سيستم العيادة — بيت الشفاء</h1>
   <span class="sp"></span>
-  <span class="badge" id="verBadge">نسخة 20261219-1615</span>
+  <span class="badge" id="verBadge">نسخة 20261219-1625</span>
   <span class="badge" id="countBadge">—</span>
   <button class="lockbtn" id="lockNow">قفل</button>
 </header>
@@ -231,6 +233,6 @@ tr.hit:hover{background:#f3fbfa}
   </section>
 </main>
 <div id="updBar" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#ffd200;color:#12312f;font-weight:900;text-align:center;padding:11px 12px;cursor:pointer;box-shadow:0 -2px 10px rgba(0,0,0,.15)">فيه تحديث جديد — اضغط للتحديث</div>
-<script src="system.js?v=20261219-1615"></script>
+<script src="system.js?v=20261219-1625"></script>
 </body>
 </html>
