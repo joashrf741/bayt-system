@@ -691,8 +691,14 @@
     }
   }
 
+  var LOCK_ENABLED = false; /* القفل متوقف مؤقتاً — يرجع true بعد ما نخلص الشغل الأساسي */
   openDB().then(function () {
-    if (location.search.indexOf('nolock=1') >= 0) { $('lockBox').hidden = true; startApp(); return; }
+    if (!LOCK_ENABLED) {
+      $('lockBox').hidden = true;
+      var lb = $('lockNow'); if (lb) { lb.hidden = true; }
+      startApp();
+      return;
+    }
     $('lockGo').onclick = tryUnlock;
     $('lockPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryUnlock(); });
     $('lockPass2').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryUnlock(); });
