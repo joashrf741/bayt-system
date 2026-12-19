@@ -11,7 +11,7 @@
 
   /* ---------- أدوات ---------- */
   function $(id) { return document.getElementById(id); }
-  function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.charAt(+d); }); }
+  function ar(n) { return String(n); }
   function money(n) { return ar((Math.round((+n || 0) * 100) / 100).toLocaleString('en-US')); }
   function pad(n, w) { var s = String(n); while (s.length < w) s = '0' + s; return s; }
   function todayKey(d) {
@@ -41,6 +41,8 @@
       .trim()
       .toLowerCase();
   }
+
+  window.addEventListener('error', function (e) { document.title = 'ERR ' + (e.message || 'unknown'); });
 
   /* ---------- قاعدة البيانات ---------- */
   function openDB() {
@@ -175,6 +177,14 @@
 
   /* ---------- الواجهة ---------- */
   var state = { patient: null, lastVisit: null };
+
+  function applyHash() {
+    var h = (location.hash || '').replace('#', '');
+    if (h === 'search') setTab('Search');
+    else if (h === 'today') setTab('Today');
+    else if (h === 'data') setTab('Data');
+    else if (h === 'new') setTab('New');
+  }
 
   function setTab(which) {
     ['New', 'Search', 'Today', 'Data'].forEach(function (k) {
@@ -442,19 +452,102 @@
     });
   }
 
+  /* ---------- كلمة السر ---------- */
+  function hex(buf) {
+    return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+  function sha256(text) {
+    var enc = new TextEncoder().encode(text);
+    return crypto.subtle.digest('SHA-256', enc).then(hex);
+  }
+  function getMeta(k) { return reqP(tx('meta').get(k)); }
+  function setMeta(k, v) { return put('meta', { k: k, v: v }); }
+
+  function hashPass(pass, salt) { return sha256('bayt|' + salt + '|' + pass); }
+
+  function showLock(mode) {
+    $('lockBox').hidden = false;
+    $('lockErr').hidden = true;
+    $('lockPass').value = '';
+    $('lockPass2').value = '';
+    if (mode === 'setup') {
+      $('lockTitle').textContent = 'أول مرة — اعمل كلمة سر';
+      $('lockSub').textContent = 'كلمة السر دي هتقفل السيستم على الجهاز ده. خد بالك منها.';
+      $('lockPass2Wrap').hidden = false;
+      $('lockGo').textContent = 'حفظ وابدأ';
+      $('lockHint').textContent = 'بتتخزن مشفّرة (SHA-256) على الجهاز بس، ومحدش يقدر يقراها.';
+    } else {
+      $('lockTitle').textContent = 'سيستم العيادة — بيت الشفاء';
+      $('lockSub').textContent = 'اكتب كلمة السر للدخول.';
+      $('lockPass2Wrap').hidden = true;
+      $('lockGo').textContent = 'دخول';
+      $('lockHint').textContent = 'لو نسيتها: مفيش استرجاع — لازم تمسح بيانات الجهاز وترجع من نسخة احتياطية.';
+    }
+    setTimeout(function () { try { $('lockPass').focus(); } catch (e) {} }, 120);
+  }
+
+  var FAILS = 0;
+
+  function tryUnlock() {
+    var pass = $('lockPass').value || '';
+    var err = $('lockErr');
+    err.hidden = true;
+    getMeta('passHash').then(function (rec) {
+      if (!rec || !rec.v) {
+        /* أول مرة */
+        var p2 = $('lockPass2').value || '';
+        if (pass.length < 6) { err.textContent = 'كلمة السر لازم ٦ حروف/أرقام على الأقل.'; err.hidden = false; return; }
+        if (pass !== p2) { err.textContent = 'التأكيد مش مطابق.'; err.hidden = false; return; }
+        var salt = hex(crypto.getRandomValues(new Uint8Array(8)));
+        hashPass(pass, salt).then(function (h) {
+          Promise.all([setMeta('passSalt', salt), setMeta('passHash', h)]).then(function () {
+            $('lockBox').hidden = true;
+            startApp();
+          });
+        });
+      } else {
+        getMeta('passSalt').then(function (sr) {
+          hashPass(pass, (sr && sr.v) || '').then(function (h) {
+            if (h === rec.v) {
+              FAILS = 0;
+              $('lockBox').hidden = true;
+              startApp();
+            } else {
+              FAILS++;
+              err.textContent = FAILS >= 5 ? 'محاولات كتير — استنى شوية وبعدين جرّب تاني.' : 'كلمة السر غلط.';
+              err.hidden = false;
+              if (FAILS >= 5) {
+                $('lockGo').disabled = true;
+                setTimeout(function () { FAILS = 0; $('lockGo').disabled = false; }, 60000);
+              }
+            }
+          });
+        });
+      }
+    });
+  }
+
+  function lockNow() {
+    location.reload();
+  }
+
   /* ---------- تشغيل ---------- */
   openDB().then(function () {
+    $('lockGo').onclick = tryUnlock;
+    $('lockPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryUnlock(); });
+    $('lockPass2').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryUnlock(); });
+    $('lockNow').onclick = lockNow;
+    return getMeta('passHash').then(function (rec) { showLock(rec && rec.v ? 'login' : 'setup'); });
+  });
+
+  function startApp() {
     bind();
     if ($('saveVisit')) $('saveVisit').disabled = true;
-    var h = (location.hash || '').replace('#', '');
-    if (h === 'search') setTab('Search');
-    else if (h === 'today') setTab('Today');
-    else if (h === 'data') setTab('Data');
+    applyHash();
+    window.addEventListener('hashchange', applyHash);
     updateDue();
     renderDataStats();
     if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
     if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
-  }).catch(function (e) {
-    document.body.innerHTML = '<p style="padding:20px;font-family:Tahoma">مشكلة في فتح قاعدة البيانات المحلية: ' + e + '</p>';
-  });
+  }
 })();
