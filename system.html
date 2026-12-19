@@ -47,6 +47,14 @@ tr.hit:hover{background:#f3fbfa}
 .receipt .r-head{text-align:center;font-weight:900;font-size:1rem;margin-bottom:6px}
 .receipt .r-row{display:flex;justify-content:space-between;gap:8px}
 .receipt .r-sep{border-top:1px dashed #bbb;margin:8px 0}
+
+.lock{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#054a48,#0a6a66);display:flex;align-items:center;justify-content:center;padding:18px}
+.lock[hidden]{display:none}
+.lock .box{background:#fff;border-radius:18px;padding:20px;width:100%;max-width:380px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.lock h2{font-size:1.1rem;margin:0 0 6px;color:var(--teal-800);text-align:center}
+.lock p.muted{text-align:center;margin:0 0 10px}
+.lock .err{text-align:center}
+.lockbtn{background:rgba(255,255,255,.14);border:0;color:#fff;font:inherit;font-weight:800;padding:6px 12px;border-radius:999px;cursor:pointer}
 @media print{
   body{background:#fff}
   header.top,nav.tabs,.no-print{display:none!important}
@@ -58,11 +66,30 @@ tr.hit:hover{background:#f3fbfa}
 </style>
 </head>
 <body>
+<div class="lock" id="lockBox">
+  <div class="box">
+    <h2 id="lockTitle">سيستم العيادة</h2>
+    <p class="muted" id="lockSub">اكتب كلمة السر للدخول.</p>
+    <label for="lockPass">كلمة السر</label>
+    <input id="lockPass" type="password" autocomplete="current-password" inputmode="text">
+    <div id="lockPass2Wrap" hidden>
+      <label for="lockPass2">تأكيد كلمة السر</label>
+      <input id="lockPass2" type="password" autocomplete="new-password">
+    </div>
+    <p class="err" id="lockErr" hidden></p>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="lockGo">دخول</button>
+    </div>
+    <p class="hint" id="lockHint">كلمة السر بتتخزن مشفّرة على الجهاز ده بس.</p>
+  </div>
+</div>
+
 <header class="top">
   <h1>سيستم العيادة — بيت الشفاء</h1>
   <span class="badge" id="netBadge">أونلاين</span>
   <span class="sp"></span>
   <span class="badge" id="countBadge">—</span>
+  <button class="lockbtn" id="lockNow">قفل</button>
 </header>
 
 <nav class="tabs">
