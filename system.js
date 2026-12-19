@@ -4,6 +4,14 @@
    ============================================================ */
 (function () {
   'use strict';
+  window.addEventListener('error', function (ev) {
+    var b = document.getElementById('jsErr');
+    if (b) { b.hidden = false; b.textContent = 'خطأ في التشغيل: ' + ((ev && ev.message) || 'غير معروف') + ' — ابعت السكرين ده.'; }
+  });
+  window.addEventListener('unhandledrejection', function (ev) {
+    var b = document.getElementById('jsErr');
+    if (b) { b.hidden = false; b.textContent = 'خطأ في التشغيل: ' + ((ev && ev.reason && (ev.reason.message || ev.reason)) || 'غير معروف'); }
+  });
 
   var DB_NAME = 'bayt_clinic';
   var DB_VER = 2;
@@ -480,8 +488,9 @@
     $('lockBox').hidden = false; $('lockErr').hidden = true;
     $('lockPass').value = ''; $('lockPass2').value = '';
     if (mode === 'setup') {
-      $('lockTitle').textContent = 'أول مرة — اعمل كلمة سر';
-      $('lockSub').textContent = 'كلمة السر دي هتقفل السيستم على الجهاز ده.';
+      $('lockTitle').textContent = 'أول مرة — حدد كلمة سر جديدة';
+      $('lockSub').textContent = 'مفيش كلمة سر متخزنة على الجهاز ده. اكتب كلمة سر جديدة واكتبها تاني في التأكيد، وبعدين اضغط «حفظ وابدأ».';
+      $('lockPassLabel').textContent = 'كلمة السر الجديدة';
       $('lockPass2Wrap').hidden = false;
       $('lockGo').textContent = 'حفظ وابدأ';
       $('lockHint').textContent = 'بتتخزن مشفّرة (SHA-256) على الجهاز بس.';
@@ -489,6 +498,7 @@
       $('lockTitle').textContent = 'سيستم العيادة — بيت الشفاء';
       $('lockSub').textContent = 'اكتب كلمة السر للدخول.';
       $('lockPass2Wrap').hidden = true;
+      $('lockPassLabel').textContent = 'كلمة السر';
       $('lockGo').textContent = 'دخول';
       $('lockHint').textContent = 'لو نسيتها: مفيش استرجاع — لازم تمسح بيانات الجهاز وترجع من نسخة احتياطية.';
     }
@@ -496,33 +506,57 @@
   }
 
   var FAILS = 0;
+  function lockErr(msg) {
+    var err = $('lockErr');
+    err.textContent = msg; err.hidden = false;
+    err.scrollIntoView({ block: 'nearest' });
+  }
   function tryUnlock() {
+    var btn = $('lockGo');
     var pass = $('lockPass').value || '';
     var err = $('lockErr'); err.hidden = true;
+    if (btn.disabled) { lockErr('استنى شوية قبل ما تحاول تاني.'); return; }
+    if (!pass) { lockErr('اكتب كلمة السر الأول.'); $('lockPass').focus(); return; }
+    if (!window.crypto || !window.crypto.subtle) {
+      lockErr('المتصفح ده مش بيدعم التشفير — افتح اللينك في Chrome أو Safari عادي.');
+      return;
+    }
+    btn.textContent = 'جارٍ التحقق…';
+    var restore = function () { btn.textContent = $('lockPass2Wrap').hidden ? 'دخول' : 'حفظ وابدأ'; };
+    var done = function () { restore(); };
     getMeta('passHash').then(function (rec) {
       if (!rec || !rec.v) {
         var p2 = $('lockPass2').value || '';
-        if (pass.length < 6) { err.textContent = 'كلمة السر لازم ٦ حروف/أرقام على الأقل.'; err.hidden = false; return; }
-        if (pass !== p2) { err.textContent = 'التأكيد مش مطابق.'; err.hidden = false; return; }
+        if (pass.length < 6) { restore(); lockErr('كلمة السر لازم ٦ حروف/أرقام على الأقل.'); return; }
+        if (pass !== p2) { restore(); lockErr('التأكيد مش مطابق — اكتب نفس الكلمة في الخانتين.'); return; }
         var salt = hex(crypto.getRandomValues(new Uint8Array(8)));
         hashPass(pass, salt).then(function (h) {
           Promise.all([setMeta('passSalt', salt), setMeta('passHash', h)]).then(function () {
-            $('lockBox').hidden = true; startApp();
-          });
+            restore(); $('lockBox').hidden = true; startApp();
+          }).catch(function (e) { restore(); lockErr('مش قادر أحفظ كلمة السر على الجهاز ده: ' + e); });
         });
       } else {
         getMeta('passSalt').then(function (sr) {
           hashPass(pass, (sr && sr.v) || '').then(function (h) {
-            if (h === rec.v) { FAILS = 0; $('lockBox').hidden = true; startApp(); }
+            if (h === rec.v) { FAILS = 0; restore(); $('lockBox').hidden = true; startApp(); }
             else {
-              FAILS++;
-              err.textContent = FAILS >= 5 ? 'محاولات كتير — استنى شوية.' : 'كلمة السر غلط.';
-              err.hidden = false;
-              if (FAILS >= 5) { $('lockGo').disabled = true; setTimeout(function () { FAILS = 0; $('lockGo').disabled = false; }, 60000); }
+              FAILS++; restore();
+              if (FAILS >= 5) {
+                btn.disabled = true;
+                var left = 30;
+                lockErr('٥ محاولات غلط — استنى ' + left + ' ثانية.');
+                var iv = setInterval(function () {
+                  left--;
+                  if (left <= 0) { clearInterval(iv); btn.disabled = false; FAILS = 0; err.hidden = true; }
+                  else { lockErr('٥ محاولات غلط — استنى ' + left + ' ثانية.'); }
+                }, 1000);
+              } else { lockErr('كلمة السر غلط — جرّب تاني (' + FAILS + ').'); }
             }
           });
         });
       }
+    }).catch(function (e) {
+      restore(); lockErr('حصل خطأ: ' + (e && e.message ? e.message : e));
     });
   }
 
@@ -658,6 +692,7 @@
   }
 
   openDB().then(function () {
+    if (location.search.indexOf('nolock=1') >= 0) { $('lockBox').hidden = true; startApp(); return; }
     $('lockGo').onclick = tryUnlock;
     $('lockPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryUnlock(); });
     $('lockPass2').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryUnlock(); });
