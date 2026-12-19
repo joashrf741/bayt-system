@@ -1,4 +1,4 @@
-const CACHE = 'bayt-clinic-v1';
+const CACHE = 'bayt-clinic-v2';
 const FILES = ['system.html', 'system.js', 'manifest.webmanifest'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
